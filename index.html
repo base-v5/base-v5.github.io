@@ -163,6 +163,24 @@ body.nolists .fab{bottom:calc(20px + env(safe-area-inset-bottom))}
 .hint{font-size:13px;color:var(--mut);margin-top:12px;line-height:1.5}
 .rep{font-size:14px;line-height:1.5;margin:8px 0}
 .rep ul{margin:4px 0 0;padding-left:20px;color:var(--mut)}
+.fab.pill{width:auto;padding:0 20px;border-radius:28px;font-size:16px;font-weight:650;display:flex;align-items:center;gap:8px}
+.fab.pill b{font-size:24px;font-weight:400;line-height:1}
+.cb.some{border-color:var(--acc)}
+.cb.some::after{content:'';position:absolute;left:3px;top:8px;width:12px;height:2px;background:var(--acc)}
+.prow.ph{align-items:center}
+.prow.ph .chev{height:28px;width:18px}
+.prow.ph .pt{padding:8px 4px 8px 0;margin:-8px 0;display:flex}
+.prow.ph .pt .cb{margin:0 6px 0 0;align-self:center}
+.prow.ph .cb.nofree{opacity:.4}
+.sdot{width:12px;height:12px;border-radius:4px;flex:none;background:var(--mut)}
+.slist{max-height:34vh;max-height:34dvh;overflow:auto;margin-top:4px}
+#popwrap{position:fixed;inset:0;z-index:60;display:none}
+#popwrap.show{display:block}
+#pop{position:fixed;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.28);overflow:auto;overscroll-behavior:contain;padding:4px 14px}
+#pop .ptitle{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);padding:10px 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pop .act{padding:13px 2px;min-height:46px}
+#pop .act:first-child,#pop .ptitle+.act{border-top:0}
+#pop .qrow{padding:6px 0 10px}
 </style>
 </head>
 <body>
@@ -172,6 +190,7 @@ body.nolists .fab{bottom:calc(20px + env(safe-area-inset-bottom))}
   <button data-act="tab" data-v="items"><b>✦</b>Items</button>
 </nav>
 <div id="overlay"><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="popwrap"><div id="pop" role="menu"></div></div>
 <div id="toast"></div>
 <input type="file" id="file" accept="application/json,.json" hidden>
 <input type="file" id="dfile" accept="text/plain,.txt,.text,.md" hidden>
@@ -264,8 +283,33 @@ const lnode=(list,itemId)=>list.items.find(n=>n.item===itemId);
 function addToList(list,itemId){
   if(!I(itemId)||lnode(list,itemId))return false;   // once per list
   list.items.push({id:uid(),item:itemId,qty:1,done:false});
+  ensureSection(list,itemId);
   return true;
 }
+/* sections = the top-level categories a list uses (chosen by the user, even if still empty) */
+function topId(cid){
+  if(!cid)return UNC;
+  for(const c of S.cats){
+    if(c.id===cid)return c.id;
+    let hit=false;catWalk(c.kids,x=>{if(x.id===cid)hit=true});
+    if(hit)return c.id;
+  }
+  return UNC;
+}
+function secSet(list){
+  const out=new Set();
+  (list.sections||[]).forEach(id=>{if(id===UNC)out.add(id);else{const f=catFind(id);if(f&&!f.parent)out.add(id)}});
+  list.items.forEach(n=>{const it=I(n.item);if(it)out.add(topId(validCat(it.cat)))});
+  return out;
+}
+function ensureSection(list,itemId){
+  const it=I(itemId);if(!it)return;
+  if(!Array.isArray(list.sections))list.sections=[];
+  const t=topId(validCat(it.cat));
+  if(!list.sections.includes(t))list.sections.push(t);
+}
+function migrate(){S.lists.forEach(l=>{if(!Array.isArray(l.sections))l.sections=Array.from(secSet(l))})}
+const secName=id=>id===UNC?'Uncategorized':(C(id)?C(id).name:'');
 function removeFromList(list,itemId){list.items=list.items.filter(n=>n.item!==itemId)}
 function purgeItem(itemId){S.lists.forEach(l=>removeFromList(l,itemId));S.items=S.items.filter(i=>i.id!==itemId)}
 function match(it,q){
@@ -308,16 +352,17 @@ function groupsFor(list){
     const c=valid.has(it.cat)?it.cat:'';
     (by[c]=by[c]||[]).push(n);
   });
-  const rec=cats=>{
+  const sec=secSet(list);
+  const rec=(cats,top)=>{
     const out=[];
     cats.forEach(c=>{
-      const subs=rec(c.kids),items=by[c.id]||[];
-      if(subs.length||items.length)out.push({id:c.id,name:c.name,color:c.color,subs,items});
+      const subs=rec(c.kids,false),items=by[c.id]||[];
+      if(subs.length||items.length||(top&&sec.has(c.id)))out.push({id:c.id,name:c.name,color:c.color,subs,items});
     });
     return out;
   };
-  const gs=rec(S.cats);
-  if(by[''])gs.push({id:UNC,name:'Uncategorized',color:'',subs:[],items:by['']});
+  const gs=rec(S.cats,true);
+  if(by['']||sec.has(UNC))gs.push({id:UNC,name:'Uncategorized',color:'',subs:[],items:by['']||[]});
   return gs;
 }
 function gItems(g){let o=g.items.slice();g.subs.forEach(s=>{o=o.concat(gItems(s))});return o}
@@ -429,7 +474,7 @@ function listView(){
     <div class="srch"><input id="q" class="fld" type="search" placeholder="Search" value="${esc(ui.q)}"><button class="chip ${ui.hide?'on':''}" data-act="hide">Hide checked</button></div>
   </div>
   <main id="outline">${outlineHTML(l)}</main>
-  <button class="fab" data-act="add" aria-label="Add">＋</button>`;
+  <button class="fab pill" data-act="add" aria-label="Add items"><b>＋</b>Add items</button>`;
 }
 
 function outlineHTML(l){
@@ -547,16 +592,42 @@ function catsView(){
 /* =====================  SHEETS  ===================== */
 const overlay=$('#overlay'),sheetEl=$('#sheet');
 function sheet(html,mount,top){
+  closePop();
   sheetEl.innerHTML=`<div class="grab"></div>${html}`;
   overlay.classList.toggle('top',!!top);
   overlay.classList.add('show');
   sheetEl.scrollTop=0;
   if(mount)mount(sheetEl);
 }
-function closeSheet(){overlay.classList.remove('show');sheetEl.innerHTML=''}
+function closeSheet(){overlay.classList.remove('show');sheetEl.innerHTML='';closePop()}
 overlay.addEventListener('click',e=>{if(e.target===overlay)closeSheet()});
 
+/* anchored popover (used for menus opened from a button/row) */
+const popwrap=$('#popwrap'),pop=$('#pop');
+function closePop(){popwrap.classList.remove('show');pop.innerHTML=''}
+popwrap.addEventListener('click',e=>{if(e.target===popwrap)closePop()});
+window.addEventListener('resize',closePop);
+window.addEventListener('scroll',()=>{if(popwrap.classList.contains('show')&&!pop.matches(':hover'))closePop()},{passive:true});
+function showPop(anchor,title,actions,pre,mount){
+  pop.innerHTML=`<div class="ptitle">${esc(title)}</div>${pre||''}<div class="acts">${actions.map((a,i)=>`<button class="act ${a.danger?'dg':''}" role="menuitem" data-i="${i}">${esc(a.label)}</button>`).join('')}</div>`;
+  pop.querySelectorAll('.act').forEach(b=>b.onclick=()=>{const a=actions[+b.dataset.i];closePop();a.fn()});
+  const vw=document.documentElement.clientWidth,vh=window.innerHeight;
+  const w=Math.min(280,vw-16);
+  pop.style.width=w+'px';pop.style.maxHeight=(vh-16)+'px';pop.style.visibility='hidden';
+  popwrap.classList.add('show');
+  const h=pop.offsetHeight,r=anchor.getBoundingClientRect();
+  let left=r.right-w;left=Math.max(8,Math.min(left,vw-w-8));
+  let top;
+  if(r.bottom+4+h<=vh-8)top=r.bottom+4;
+  else if(r.top-4-h>=8)top=r.top-4-h;
+  else top=Math.max(8,vh-h-8);
+  pop.style.left=left+'px';pop.style.top=top+'px';pop.style.visibility='';
+  if(mount)mount(pop);
+}
+
+let ANCHOR=null;
 function menu(title,actions,pre,mount){
+  if(ANCHOR&&document.body.contains(ANCHOR)&&!overlay.classList.contains('show')){showPop(ANCHOR,title,actions,pre,mount);return}
   sheet(`<h3>${esc(title)}</h3>${pre||''}<div class="acts">${actions.map((a,i)=>`<button class="act ${a.danger?'dg':''}" data-i="${i}">${esc(a.label)}</button>`).join('')}</div>`,s=>{
     s.querySelectorAll('.act').forEach(b=>b.onclick=()=>{const a=actions[+b.dataset.i];closeSheet();a.fn()});
     if(mount)mount(s);
@@ -608,30 +679,46 @@ function colorSheet(id){
   });
 }
 
-/* master → list picker (tick items or whole categories) */
-function picker(list,scopeCat){
-  const sel=new Set();let q='',scope=scopeCat||null;
-  sheet(`<h3>Add from master list</h3><input id="pq" class="fld" type="search" placeholder="Search items"><div id="pf" style="margin-top:8px"></div><div id="pl" class="plist"></div><div class="sbtns"><button class="btn" id="pc">Cancel</button><button class="btn" id="pn">New item…</button><button class="btn pri" id="po">Add</button></div>`,s=>{
+/* master → list picker: collapsible tree, tick a group for everything in it or open it to choose items */
+function picker(list,scopeCat,opts){
+  opts=opts||{};
+  const sel=new Set(),openMap={};let q='',scope=scopeCat||null;
+  const par={};catWalk(S.cats,(c,p)=>{par[c.id]=p?p.id:''});
+  const anc=new Set();
+  if(scope&&par[scope]!==undefined){let x=scope;while(x){anc.add(x);x=par[x]}}
+  sheet(`<h3>${esc(opts.title||'Add from master list')}</h3>${opts.sub?`<div class="hint" style="margin:-6px 0 8px">${esc(opts.sub)}</div>`:''}<input id="pq" class="fld" type="search" placeholder="Search items"><div id="pf" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"></div><div class="hint" style="margin:8px 0 0">Tick a group for everything in it, or tap its name to choose items.</div><div id="pl" class="plist"></div><div class="sbtns"><button class="btn" id="pc">${esc(opts.skipLabel||'Cancel')}</button><button class="btn" id="pn">New item…</button><button class="btn pri" id="po">Add</button></div>`,s=>{
     const box=s.querySelector('#pl'),btn=s.querySelector('#po'),pf=s.querySelector('#pf');
-    s.querySelector('#pc').onclick=closeSheet;
+    const commit=()=>{let n=0;sel.forEach(id=>{if(addToList(list,id))n++});return n};
+    s.querySelector('#pc').onclick=()=>{closeSheet();if(opts.next){render();opts.next()}};
     let rows=[];
+    const isOpen=r=>q?true:(r.cat.id in openMap?openMap[r.cat.id]:(r.depth===0||anc.has(r.cat.id)));
     const draw=()=>{
-      let ok=()=>true;
-      if(scope){const c=C(scope);if(c){const ids=new Set(catIdsUnder(c));ok=i=>ids.has(validCat(i.cat))}else scope=null}
-      pf.innerHTML=scope?`<button class="chip on" id="pfx">In ${esc(C(scope).name)} ✕</button>`:'';
+      const ss=secSet(list);
+      let ok=i=>ss.has(topId(validCat(i.cat)));
+      if(scope===UNC)ok=i=>!validCat(i.cat);
+      else if(scope){const c=C(scope);if(c){const ids=new Set(catIdsUnder(c));ok=i=>ids.has(validCat(i.cat))}else scope=null}
+      pf.innerHTML=(scope?`<button class="chip on" id="pfx">${esc(secName(scope))}${opts.lock?'':' ✕'}</button>`:'')+(!opts.lock&&!scope?'<button class="chip" id="psec">Sections…</button>':'');
       rows=masterRows(i=>ok(i)&&(!q||match(i,q)));
-      if(!rows.length){box.innerHTML=`<div class="empty" style="padding:24px">${S.items.length?'No matches.':'No items yet. Use “New item…”.'}</div>`}
-      else box.innerHTML=rows.map((r,idx)=>{
-        if(r.type==='cat'){
-          const free=r.ids.filter(id=>!lnode(list,id)),chosen=free.filter(id=>sel.has(id));
-          const on=free.length&&chosen.length===free.length;
-          return`<div class="prow ph ${free.length?'':'dis'}" data-r="${idx}" style="padding-left:${4+r.depth*14}px"><span class="cb ${on?'on':''}"></span><div>${esc(r.cat.name)}</div></div>`;
-        }
-        const i=r.item,has=!!lnode(list,i.id);
-        return`<div class="prow ${has?'dis':''}" data-r="${idx}" style="padding-left:${4+r.depth*14}px"><span class="cb ${sel.has(i.id)?'on':''}"></span><div><div>${esc(i.name)}${has?' <span class="nt">· already in list</span>':''}</div>${i.note?`<div class="nt">${esc(i.note)}</div>`:''}</div></div>`;
-      }).join('');
-      btn.textContent=sel.size?`Add (${sel.size})`:'Add';
-      const x=s.querySelector('#pfx');if(x)x.onclick=()=>{scope=null;draw()};
+      if(!rows.length){box.innerHTML=`<div class="empty" style="padding:24px">${q?'No matches.':(!scope&&!ss.size?'This list has no sections yet.<br>Tap “Sections…” to choose some.':'No items here yet.<br>Use “New item…”.')}</div>`}
+      else{
+        let skip=-1;const out=[];
+        rows.forEach((r,idx)=>{
+          if(skip>=0){if(r.depth>skip)return;skip=-1}
+          if(r.type==='cat'){
+            const op=isOpen(r);if(!op)skip=r.depth;
+            const free=r.ids.filter(id=>!lnode(list,id)),chosen=free.filter(id=>sel.has(id));
+            const on=free.length&&chosen.length===free.length,some=chosen.length>0&&!on;
+            out.push(`<div class="prow ph" data-r="${idx}" style="padding-left:${4+r.depth*14}px"><span class="chev ${op?'o':''}"></span><span class="pt"><span class="cb ${on?'on':some?'some':''} ${free.length?'':'nofree'}"></span></span><div>${esc(r.cat.name)} <span class="nt">${free.length<r.ids.length?`${free.length} to add`:r.ids.length}</span></div></div>`);
+          }else{
+            const i=r.item,has=!!lnode(list,i.id);
+            out.push(`<div class="prow ${has?'dis':''}" data-r="${idx}" style="padding-left:${4+r.depth*14}px"><span class="cb ${sel.has(i.id)?'on':''}"></span><div><div>${esc(i.name)}${has?' <span class="nt">· already in list</span>':''}</div>${i.note?`<div class="nt">${esc(i.note)}</div>`:''}</div></div>`);
+          }
+        });
+        box.innerHTML=out.join('');
+      }
+      btn.textContent=sel.size?(opts.nextLabel?opts.nextLabel+' ('+sel.size+')':`Add (${sel.size})`):(opts.nextLabel||'Add');
+      const x=s.querySelector('#pfx');if(x&&!opts.lock)x.onclick=()=>{scope=null;draw()};
+      const sc=s.querySelector('#psec');if(sc)sc.onclick=()=>sectionsSheet(list,{after:()=>picker(list,scopeCat,opts)});
     };
     draw();
     s.querySelector('#pq').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();draw()});
@@ -639,20 +726,66 @@ function picker(list,scopeCat){
       const r=e.target.closest('.prow');if(!r||r.classList.contains('dis'))return;
       const row=rows[+r.dataset.r];
       if(row.type==='item'){const id=row.item.id;sel.has(id)?sel.delete(id):sel.add(id)}
-      else{
+      else if(e.target.closest('.pt')){
         const free=row.ids.filter(id=>!lnode(list,id));
-        const all=free.every(id=>sel.has(id));
-        free.forEach(id=>all?sel.delete(id):sel.add(id));
-      }
-      draw();
+        if(free.length){const all=free.every(id=>sel.has(id));free.forEach(id=>all?sel.delete(id):sel.add(id))}
+      }else{openMap[row.cat.id]=!isOpen(row)}
+      const y=box.scrollTop;draw();box.scrollTop=y;
     });
-    s.querySelector('#pn').onclick=()=>itemEditor(null,{listId:list.id,cat:scope&&C(scope)?scope:''});
+    s.querySelector('#pn').onclick=()=>{
+      const back=()=>picker(list,scopeCat,opts);
+      commit();save();
+      itemEditor(null,{listId:list.id,cat:scope&&scope!==UNC&&C(scope)?scope:'',onDone:opts.next?back:null});
+    };
     btn.onclick=()=>{
-      if(!sel.size){closeSheet();return}
-      let n=0;sel.forEach(id=>{if(addToList(list,id))n++});
-      save();closeSheet();render();toast(`Added ${n} item${n===1?'':'s'}`);
+      const n=commit();save();closeSheet();render();
+      if(n)toast(`Added ${n} item${n===1?'':'s'}`);
+      if(opts.next)opts.next();
     };
   },true);
+}
+
+/* choose which top-level categories (sections) a list uses */
+function sectionsSheet(list,opts){
+  opts=opts||{};
+  const cur=secSet(list),want=new Set(cur);
+  const cnt={};list.items.forEach(n=>{const it=I(n.item);if(it){const t=topId(validCat(it.cat));cnt[t]=(cnt[t]||0)+1}});
+  const opt=[...S.cats.map(c=>({id:c.id,name:c.name,color:c.color}))];
+  if(S.items.some(i=>!validCat(i.cat))||cur.has(UNC))opt.push({id:UNC,name:'Uncategorized',color:''});
+  sheet(`<h3>Sections in “${esc(list.name)}”</h3><div class="hint" style="margin:-6px 0 6px">Sections are your top-level categories. Unticking one removes its items from this list.</div><div class="slist" id="sl"></div><div class="sbtns"><button class="btn" id="c">Cancel</button><button class="btn pri" id="o">Save</button></div>`,sh=>{
+    const box=sh.querySelector('#sl');
+    const draw=()=>{box.innerHTML=opt.length?opt.map(o=>`<div class="plc"><div class="hd" data-id="${o.id}"><span class="cb ${want.has(o.id)?'on':''}" style="margin-top:0"></span><span class="sdot" ${o.color&&PAL[o.color]?`style="background:${PAL[o.color]}"`:''}></span><span>${esc(o.name)}${cnt[o.id]?` <span class="nt" style="color:var(--mut);font-size:13px">· ${cnt[o.id]} in list</span>`:''}</span></div></div>`).join(''):'<div class="empty" style="padding:24px">No categories yet.<br>Create some under Items › Categories.</div>'};
+    draw();
+    box.addEventListener('click',e=>{const h=e.target.closest('.hd');if(!h)return;const id=h.dataset.id;want.has(id)?want.delete(id):want.add(id);draw()});
+    sh.querySelector('#c').onclick=()=>{closeSheet();if(opts.after)opts.after()};
+    sh.querySelector('#o').onclick=()=>{
+      const added=opt.filter(o=>want.has(o.id)&&!cur.has(o.id)).map(o=>o.id);
+      const removed=opt.filter(o=>!want.has(o.id)&&cur.has(o.id)).map(o=>o.id);
+      const apply=()=>{
+        list.sections=opt.filter(o=>want.has(o.id)).map(o=>o.id);
+        if(removed.length)list.items=list.items.filter(n=>{const it=I(n.item);return !it||!removed.includes(topId(validCat(it.cat)))});
+      };
+      const lost=removed.reduce((a,id)=>a+(cnt[id]||0),0);
+      const finish=()=>{
+        if(opts.after){render();opts.after()}
+        else{render();if(added.length)sectionSteps(list,added)}
+      };
+      closeSheet();
+      if(lost)confirmSheet(`Remove ${lost} item${lost===1?'':'s'} in ${removed.map(secName).join(', ')} from this list? (Master items stay.)`,'Remove',()=>{withUndo('Sections updated',apply);if(added.length&&!opts.after)sectionSteps(list,added);else if(opts.after)opts.after()});
+      else{apply();save();finish()}
+    };
+  },true);
+}
+/* walk through sections one at a time, choosing items for each */
+function sectionSteps(list,ids){
+  let i=0;
+  const step=()=>{
+    while(i<ids.length&&!secName(ids[i]))i++;
+    if(i>=ids.length){render();return}
+    const id=ids[i],n=i+1,tot=ids.length;
+    picker(list,id,{title:secName(id),sub:`Section ${n} of ${tot}: choose what to pack`,lock:true,skipLabel:'Skip',nextLabel:n===tot?'Add & finish':'Add & next',next:()=>{i++;step()}});
+  };
+  step();
 }
 
 /* master item editor */
@@ -686,7 +819,7 @@ function itemEditor(itemId,ctx,draft){
         pick:id=>itemEditor(itemId,ctx,Object.assign(d,{cat:id})),
         cancel:()=>itemEditor(itemId,ctx,d)});
     };
-    s.querySelector('#cn').onclick=closeSheet;
+    s.querySelector('#cn').onclick=()=>{closeSheet();if(ctx.onDone)ctx.onDone()};
     if(!it&&!draft)nm.focus();
     s.querySelector('#sv').onclick=()=>{
       const name=nm.value.trim(),note=nt.value.trim();
@@ -702,6 +835,7 @@ function itemEditor(itemId,ctx,draft){
         else if(!want&&has)removeFromList(l,item.id);
       });
       save();closeSheet();render();
+      if(ctx.onDone)ctx.onDone();
     };
     const dl=s.querySelector('#dl');
     if(dl)dl.onclick=()=>confirmSheet(`Delete “${it.name}” from the master list and every packing list?`,'Delete',()=>{
@@ -738,7 +872,11 @@ function groupMenu(list,id){
     {label:'Zoom in',fn:()=>{ui.zoom=groupPath(groupsFor(list),id);ui.q='';render();window.scrollTo(0,0)}}
   ];
   if(real)acts.push({label:metaOf(list,id).label?'Edit label (this list only)…':'Add label (this list only)…',fn:()=>askText('Label for “'+g.name+'”',metaOf(list,id).label||'','Save',v=>{meta(list,id).label=v;save();render()},{allowEmpty:true,ph:'e.g. need 3'})});
-  acts.push({label:`Remove ${items.length} item${items.length===1?'':'s'} from this list`,danger:true,fn:()=>confirmSheet(`Remove everything under “${g.name}” from this list? (Master items stay.)`,'Remove',()=>withUndo('Removed from list',()=>items.forEach(n=>removeFromList(list,n.item))))});
+  const isTop=id===UNC||(catFind(id)&&!catFind(id).parent);
+  acts.push({label:isTop?`Remove section${items.length?` and its ${items.length} item${items.length===1?'':'s'}`:''}`:`Remove ${items.length} item${items.length===1?'':'s'} from this list`,danger:true,fn:()=>{
+    const go=()=>withUndo(isTop?'Section removed':'Removed from list',()=>{items.forEach(n=>removeFromList(list,n.item));if(isTop)list.sections=(list.sections||[]).filter(x=>x!==id)});
+    items.length?confirmSheet(`Remove everything under “${g.name}” from this list? (Master items stay.)`,'Remove',go):go();
+  }});
   menu(g.name,acts);
 }
 function addMenu(list){
@@ -750,19 +888,33 @@ function addMenu(list){
   ]);
 }
 function newListSheet(){
-  sheet(`<h3>New packing list</h3><input id="tx" class="fld" placeholder="e.g. Deer Opener 2026" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+  const opts=[...S.cats.map(c=>({id:c.id,name:c.name,color:c.color}))];
+  if(S.items.some(i=>!validCat(i.cat)))opts.push({id:UNC,name:'Uncategorized',color:''});
+  const cnt={};S.items.forEach(i=>{const t=topId(validCat(i.cat));cnt[t]=(cnt[t]||0)+1});
+  sheet(`<h3>New packing list</h3><input id="tx" class="fld" placeholder="e.g. Weekend Fishing Trip" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
     <div class="plc" style="margin-top:12px"><div class="hd" id="tdt"><span class="cb on" id="tdcb" style="margin-top:0"></span><span>Include a ToDo checklist</span></div></div>
+    <label class="lab">Sections to include</label>
+    <div class="slist" id="sl"></div>
     <div class="sbtns"><button class="btn" id="c">Cancel</button><button class="btn pri" id="o">Create</button></div>`,s=>{
-    let todo=true;
-    const i=s.querySelector('#tx');i.focus();
+    let todo=true;const want=new Set();
+    const i=s.querySelector('#tx'),box=s.querySelector('#sl'),ok=s.querySelector('#o');
+    i.focus();
+    const draw=()=>{
+      box.innerHTML=opts.length?opts.map(o=>`<div class="plc"><div class="hd" data-id="${o.id}"><span class="cb ${want.has(o.id)?'on':''}" style="margin-top:0"></span><span class="sdot" ${o.color&&PAL[o.color]?`style="background:${PAL[o.color]}"`:''}></span><span>${esc(o.name)} <span style="color:var(--mut);font-size:13px">· ${cnt[o.id]||0} item${(cnt[o.id]||0)===1?'':'s'}</span></span></div></div>`).join(''):'<div class="hint" style="margin-top:0">No categories yet. Create them under Items › Categories, then add sections to the list from its ⋯ menu.</div>';
+      ok.textContent=want.size?'Next: choose items':'Create';
+    };
+    draw();
+    box.addEventListener('click',e=>{const h=e.target.closest('.hd');if(!h)return;const id=h.dataset.id;want.has(id)?want.delete(id):want.add(id);draw()});
     s.querySelector('#tdt').onclick=()=>{todo=!todo;s.querySelector('#tdcb').classList.toggle('on',todo)};
     const go=()=>{
-      const v=i.value.trim();if(!v){i.style.borderColor='var(--dg)';return}
-      const nl={id:uid(),name:v,items:[],meta:{},todo:todo?{nodes:[]}:null};
+      const v=i.value.trim();if(!v){i.style.borderColor='var(--dg)';i.focus();return}
+      const secs=opts.filter(o=>want.has(o.id)).map(o=>o.id);
+      const nl={id:uid(),name:v,items:[],meta:{},sections:secs,todo:todo?{nodes:[]}:null};
       S.lists.push(nl);save();closeSheet();
       ui.view='list';ui.listId=nl.id;ui.tab='pack';ui.zoom=[];ui.q='';render();window.scrollTo(0,0);
+      if(secs.length)sectionSteps(nl,secs);
     };
-    s.querySelector('#o').onclick=go;
+    ok.onclick=go;
     s.querySelector('#c').onclick=closeSheet;
     i.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
   },true);
@@ -774,11 +926,12 @@ function listMenu(id){
   const l=L(id);if(!l)return;
   const acts=[
     {label:'Uncheck all (start over)',fn:()=>withUndo('All unchecked',()=>{l.items.forEach(n=>{n.done=false});if(l.todo)tdLeaves(l.todo.nodes).forEach(n=>{n.done=false})})},
+    {label:'Sections…',fn:()=>sectionsSheet(l)},
     {label:'Rename',fn:()=>askText('Rename list',l.name,'Save',v=>{l.name=v;save();render()})},
     l.todo?{label:'Remove ToDo checklist',danger:true,fn:()=>confirmSheet('Remove the ToDo checklist and its tasks from this list?','Remove',()=>withUndo('ToDo removed',()=>{l.todo=null;ui.tab='pack'}))}
           :{label:'Add ToDo checklist',fn:()=>{l.todo={nodes:[]};ui.tab='todo';save();render();toast('ToDo checklist added')}},
     {label:'Duplicate (all unchecked)',fn:()=>{
-      const c={id:uid(),name:l.name+' copy',items:l.items.map(n=>({id:uid(),item:n.item,qty:n.qty||1,done:false})),meta:JSON.parse(JSON.stringify(l.meta||{})),todo:l.todo?{nodes:cloneTodo(l.todo.nodes)}:null};
+      const c={id:uid(),name:l.name+' copy',items:l.items.map(n=>({id:uid(),item:n.item,qty:n.qty||1,done:false})),meta:JSON.parse(JSON.stringify(l.meta||{})),sections:(l.sections||[]).slice(),todo:l.todo?{nodes:cloneTodo(l.todo.nodes)}:null};
       S.lists.splice(S.lists.indexOf(l)+1,0,c);save();render();toast('List duplicated');
     }},
     {label:'Delete list',danger:true,fn:()=>confirmSheet(`Delete “${l.name}”? Master items and categories are kept.`,'Delete',()=>{
@@ -922,6 +1075,7 @@ function runImport(parsed,opts){
     }else visit(sec,null);
   });
   rep.newCats=catCount()-c0;
+  list.sections=Array.from(secSet(list));
   S.lists.push(list);
   save();
   return{rep,list};
@@ -1035,10 +1189,11 @@ $('#file').addEventListener('change',e=>{
         return{id:String(l.id),name:String(l.name),
           items:(Array.isArray(l.items)?l.items:[]).filter(n=>n&&iids.has(n.item)&&!seen.has(n.item)&&seen.add(n.item)).map(n=>({id:String(n.id||uid()),item:n.item,qty:Math.max(1,Math.min(999,parseInt(n.qty,10)||1)),done:!!n.done})),
           meta:(l.meta&&typeof l.meta==='object')?l.meta:{},
+          sections:Array.isArray(l.sections)?l.sections.map(String).filter(id=>id===UNC||cids.has(id)):undefined,
           todo:l.todo&&Array.isArray(l.todo.nodes)?{nodes:cleanTodo(l.todo.nodes)}:null};
       });
       confirmSheet(`Replace everything on this device with the backup (${items.length} items, ${lists.length} lists)?`,'Replace',()=>{
-        withUndo('Backup restored',()=>{S={v:2,cats,items,lists};ui=freshUI()});
+        withUndo('Backup restored',()=>{S={v:2,cats,items,lists};migrate();ui=freshUI()});
       });
     }catch(err){toast('That file is not a valid B-PackList backup')}
   };
@@ -1089,6 +1244,7 @@ const cur=()=>L(ui.listId);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');
   if(!t||overlay.contains(t))return;
+  ANCHOR=t;setTimeout(()=>{ANCHOR=null},0);
   const act=t.dataset.act;
   const idEl=t.dataset.id?t:t.closest('[data-id]');
   const id=idEl?idEl.dataset.id:null;
@@ -1137,6 +1293,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='tq'){e.preventDefault();tdQuick()}});
 
 /* =====================  BOOT  ===================== */
+migrate();save();
 render();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
