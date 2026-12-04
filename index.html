@@ -194,6 +194,7 @@ body.nolists .fab{bottom:calc(20px + env(safe-area-inset-bottom))}
 .sec.sbar .chev::before{border-color:#fff}
 .sec.sbar .cnt{color:rgba(255,255,255,.85)}
 .tbar{display:flex;gap:8px;padding:2px 0 0}
+.sy{position:relative}.sy.spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}.sy .dot{position:absolute;top:7px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--ac,#e67e22);border:2px solid var(--bg)}.sy.off{opacity:.45}
 </style>
 </head>
 <body>
@@ -495,7 +496,7 @@ function listsView(){
   }
   const empty=`<div class="empty">No packing lists yet.<div class="sbtns"><button class="btn pri" data-act="newlist" style="flex:none">New list</button><button class="btn" data-act="importtxt" style="flex:none">Import from Dynalist</button></div><div class="sbtns"><button class="btn" data-act="example" style="flex:none">Load example list</button></div></div>`;
   const bar=S.lists.length||S.folders.length?`<div class="tool"><div class="tbar"><button class="chip" data-act="newfolder">＋ New folder</button></div></div>`:'';
-  return`<header class="top"><h1>B-PackList</h1><button class="ib" data-act="settings" aria-label="Settings">⚙︎</button></header>${bar}<main>${body||empty}</main>${S.lists.length?'<button class="fab" data-act="newlist" aria-label="New list">＋</button>':''}`;
+  return`<header class="top"><h1>B-PackList</h1>${syncBtn()}<button class="ib" data-act="settings" aria-label="Settings">⚙︎</button></header>${bar}<main>${body||empty}</main>${S.lists.length?'<button class="fab" data-act="newlist" aria-label="New list">＋</button>':''}`;
 }
 function listView(){
   const l=L(ui.listId);
@@ -603,7 +604,7 @@ function anyOpenItems(){
   return any;
 }
 function itemsView(){
-  return`<header class="top"><h1>Items</h1><button class="ib" data-act="cats" aria-label="Manage categories" title="Categories">▤</button><button class="ib" data-act="settings" aria-label="Settings">⚙︎</button></header>
+  return`<header class="top"><h1>Items</h1><button class="ib" data-act="cats" aria-label="Manage categories" title="Categories">▤</button>${syncBtn()}<button class="ib" data-act="settings" aria-label="Settings">⚙︎</button></header>
   <div class="tool"><div class="srch"><input id="iq" class="fld" type="search" placeholder="Search master items" value="${esc(ui.iq)}"><button class="chip" data-act="icollall">${anyOpenItems()?'Collapse all':'Expand all'}</button></div></div>
   <main id="itemsBody">${itemsBody()}</main><button class="fab" data-act="newitem" aria-label="New item">＋</button>`;
 }
@@ -1271,6 +1272,7 @@ $('#dfile').addEventListener('change',e=>{
 function settingsSheet(){
   menu('Settings',[
     {label:'Import from Dynalist (text)',fn:importSheet},
+    {label:SY?'Sync (connected)…':'Set up sync…',fn:syncSheet},
     {label:'Export backup file',fn:exportData},
     {label:'Import backup file',fn:()=>$('#file').click()},
     {label:'Load example list',fn:loadExample},
@@ -1303,14 +1305,8 @@ function cleanTodo(arr){
     ?{id:String(n.id||uid()),t:'g',name:String(n.name),open:n.open!==false,kids:cleanTodo(n.kids)}
     :{id:String(n.id||uid()),t:'k',name:String(n.name),done:!!n.done});
 }
-$('#file').addEventListener('change',e=>{
-  const f=e.target.files[0];e.target.value='';
-  if(!f)return;
-  const r=new FileReader();
-  r.onload=()=>{
-    try{
-      const d=JSON.parse(r.result);
-      if(!d||d.v!==2||!Array.isArray(d.cats)||!Array.isArray(d.items)||!Array.isArray(d.lists))throw new Error('bad');
+function sanitize(d){
+  if(!d||d.v!==2||!Array.isArray(d.cats)||!Array.isArray(d.items)||!Array.isArray(d.lists))return null;
       const cats=cleanCats(d.cats,new Set());
       const cids=new Set();catWalk(cats,c=>cids.add(c.id));
       const items=d.items.filter(i=>i&&i.id&&i.name).map(i=>({id:String(i.id),name:String(i.name),cat:cids.has(i.cat)?i.cat:'',note:String(i.note||'')}));
@@ -1324,14 +1320,25 @@ $('#file').addEventListener('change',e=>{
           folder:String(l.folder||''),
           todo:l.todo&&Array.isArray(l.todo.nodes)?{nodes:cleanTodo(l.todo.nodes)}:null};
       });
-      confirmSheet(`Replace everything on this device with the backup (${items.length} items, ${lists.length} lists)?`,'Replace',()=>{
-        const folders=(Array.isArray(d.folders)?d.folders:[]).filter(f=>f&&f.id&&f.name).map(f=>({id:String(f.id),name:String(f.name),open:f.open!==false,sections:(Array.isArray(f.sections)?f.sections:[]).map(String).filter(id=>id===UNC||cids.has(id))}));
-        withUndo('Backup restored',()=>{S=Object.assign({v:2,cats,items,lists,folders},d.uncClosed?{uncClosed:true}:{});migrate();ui=freshUI()});
+  const folders=(Array.isArray(d.folders)?d.folders:[]).filter(f=>f&&f.id&&f.name).map(f=>({id:String(f.id),name:String(f.name),open:f.open!==false,sections:(Array.isArray(f.sections)?f.sections:[]).map(String).filter(id=>id===UNC||cids.has(id))}));
+  return Object.assign({v:2,cats,items,lists,folders},d.uncClosed?{uncClosed:true}:{});
+}
+$('#file').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const ns=sanitize(JSON.parse(r.result));
+      if(!ns)throw new Error('bad');
+      confirmSheet(`Replace everything on this device with the backup (${ns.items.length} items, ${ns.lists.length} lists)?`,'Replace',()=>{
+        withUndo('Backup restored',()=>{S=ns;migrate();ui=freshUI()});
       });
     }catch(err){toast('That file is not a valid B-PackList backup')}
   };
   r.readAsText(f);
 });
+
 const EXAMPLE=`Deer Opener (example)
     Todo Before Leaving
         Grocery Trip
@@ -1391,6 +1398,7 @@ document.addEventListener('click',e=>{
     case'example':loadExample();break;
     case'importtxt':importSheet();break;
     case'settings':settingsSheet();break;
+    case'sync':syncNow();break;
     case'lmenu':listMenu(id);break;
     case'hide':ui.hide=!ui.hide;render();break;
     case'tagf':if(l){if(ui.tag){ui.tag='';render()}else tagFilterMenu(l)}break;
@@ -1431,6 +1439,164 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='tq'){e.preventDefault();tdQuick()}});
 
+/* =====================  SYNC (private GitHub repo)  ===================== */
+const SKEY='packoutline.sync';
+function loadSync(){try{const d=JSON.parse(localStorage.getItem(SKEY));if(d&&d.repo&&d.token)return d}catch(e){}return null}
+let SY=loadSync();
+function saveSync(){try{if(SY)localStorage.setItem(SKEY,JSON.stringify(SY));else localStorage.removeItem(SKEY)}catch(e){}}
+let syncBusy=false,syncLast=0;
+function hashS(o){
+  const VIEW={open:1,iopen:1,uncClosed:1};
+  const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':(v&&typeof v==='object')?'{'+Object.keys(v).filter(k=>!VIEW[k]).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v);
+  const t=canon(o);let h1=0xdeadbeef,h2=0x41c6ce57;
+  for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return(h2>>>0).toString(16)+(h1>>>0).toString(16)+':'+t.length;
+}
+const hasData=o=>!!(o&&(o.items.length||o.lists.length));
+const syncDirty=()=>!!SY&&hashS(S)!==SY.lastHash;
+function syncBtn(){
+  if(!SY)return'';
+  return`<button class="ib sy${syncBusy?' spin':''}" data-act="sync" aria-label="Sync now" title="Sync now">⟳${!syncBusy&&syncDirty()?'<i class="dot"></i>':''}</button>`;
+}
+const b64e=s=>btoa(unescape(encodeURIComponent(s)));
+const b64d=s=>decodeURIComponent(escape(atob(s.replace(/\s/g,''))));
+function deviceName(){const u=navigator.userAgent;return/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':'Browser'}
+function syncErr(code,msg){const e=new Error(msg);e.code=code;return e}
+async function gh(method,body){
+  const url=`https://api.github.com/repos/${SY.repo}/contents/${SY.path||'data.json'}`;
+  let r;
+  try{
+    r=await fetch(url+(method==='GET'?'?t='+Date.now():''),{method,cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+  }catch(e){throw syncErr('net','No connection to GitHub')}
+  return r;
+}
+function failFor(r){
+  if(r.status===401)return syncErr('auth','GitHub rejected the token (expired or wrong)');
+  if(r.status===403)return syncErr('auth','GitHub refused access (check token permissions or rate limit)');
+  if(r.status===404)return syncErr('repo','Repo not found, or the token cannot reach it');
+  return syncErr('http','GitHub error '+r.status);
+}
+async function getRemote(){
+  const r=await gh('GET');
+  if(r.status===404){
+    // 404 on a missing FILE vs missing REPO: probe repo
+    const rr=await fetch(`https://api.github.com/repos/${SY.repo}`,{cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json'}}).catch(()=>null);
+    if(rr&&rr.ok)return null;
+    throw rr?failFor(rr):syncErr('net','No connection to GitHub');
+  }
+  if(!r.ok)throw failFor(r);
+  const j=await r.json();
+  let text;
+  if(j.content)text=b64d(j.content);
+  else{
+    const rr=await fetch(j.download_url||'',{cache:'no-store'}).catch(()=>null);
+    if(!rr||!rr.ok)throw syncErr('http','Could not read the cloud file');
+    text=await rr.text();
+  }
+  let d;try{d=JSON.parse(text)}catch(e){throw syncErr('bad','The cloud file is not valid JSON')}
+  const ns=sanitize(d&&d.data?d.data:d);
+  if(!ns)throw syncErr('bad','The cloud file is not a B-PackList backup');
+  return{sha:j.sha,S:ns,savedAt:d.savedAt||'',device:d.device||''};
+}
+async function pushRemote(sha){
+  const payload={app:'B-PackList',format:1,savedAt:new Date().toISOString(),device:SY.device||deviceName(),data:S};
+  const r=await gh('PUT',{message:`Sync from ${payload.device} ${payload.savedAt.slice(0,16).replace('T',' ')}`,content:b64e(JSON.stringify(payload,null,1)),...(sha?{sha}:{})});
+  if(r.status===409||r.status===422)throw syncErr('stale','Cloud copy changed while syncing');
+  if(!r.ok)throw failFor(r);
+  const j=await r.json();
+  SY.lastSha=j.content.sha;SY.lastHash=hashS(S);SY.lastAt=Date.now();saveSync();
+}
+function adopt(rem){SY.lastSha=rem.sha;SY.lastHash=hashS(S);SY.lastAt=Date.now();saveSync()}
+function applyRemote(rem,msg){
+  withUndo(msg||'Updated from cloud',()=>{S=rem.S;migrate();ui=freshUI()});
+  adopt(rem);render();
+}
+function fmtWhen(iso){try{const d=new Date(iso);return isNaN(d)?'unknown time':d.toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return'unknown time'}}
+function conflictSheet(rem,why){
+  const L=(o)=>`${o.items.length} items · ${o.lists.length} lists`;
+  sheet(`<h3>Which copy do you want to keep?</h3><div class="hint" style="margin:-4px 0 10px">${why}</div>
+    <div class="hint" style="margin-bottom:6px"><b>This device:</b> ${L(S)}</div>
+    <div class="hint" style="margin-bottom:12px"><b>Cloud copy:</b> ${L(rem.S)} · saved ${esc(fmtWhen(rem.savedAt))}${rem.device?' from '+esc(rem.device):''}</div>
+    <div class="hint" style="margin-bottom:12px">The copy you don't pick is replaced. Older cloud versions stay in the repo's GitHub history.</div>
+    <div class="sbtns" style="flex-wrap:wrap"><button class="btn" id="c">Cancel</button><button class="btn" id="cl">Use cloud copy</button><button class="btn" id="tv" style="background:var(--acc);border-color:var(--acc);color:#fff">Keep this device</button></div>`,s=>{
+    s.querySelector('#c').onclick=closeSheet;
+    s.querySelector('#cl').onclick=()=>{closeSheet();applyRemote(rem,'Replaced with cloud copy')};
+    s.querySelector('#tv').onclick=async()=>{closeSheet();await runSync(async()=>{await pushRemote(rem.sha);toast('Cloud copy replaced with this device')})};
+  });
+}
+async function runSync(fn,quiet){
+  if(syncBusy)return;
+  syncBusy=true;render();
+  try{await fn()}
+  catch(e){if(!quiet)toast(e.code==='net'?'Sync failed: no connection':'Sync failed: '+e.message)}
+  finally{syncBusy=false;syncLast=Date.now();render()}
+}
+async function syncNow(opts){
+  if(!SY)return;
+  const auto=!!(opts&&opts.auto);
+  await runSync(async()=>{
+    for(let tries=0;tries<2;tries++){
+      const rem=await getRemote();
+      const lh=hashS(S),localChanged=lh!==SY.lastHash;
+      if(!rem){
+        if(auto)return;
+        if(hasData(S)){await pushRemote();toast('Uploaded to cloud')}else toast('Nothing to sync yet');
+        return;
+      }
+      const same=hashS(rem.S)===lh;
+      if(!SY.lastSha){ // first connect
+        if(auto)return;
+        if(same){adopt(rem);toast('Already in sync');return}
+        if(!hasData(S)){applyRemote(rem,'Downloaded from cloud');return}
+        conflictSheet(rem,'This device and the cloud both already have data.');return;
+      }
+      const remoteChanged=rem.sha!==SY.lastSha;
+      if(!remoteChanged&&!localChanged){SY.lastAt=Date.now();saveSync();if(!auto)toast('Already up to date');return}
+      if(auto&&!(remoteChanged&&!localChanged))return;
+      if(same){adopt(rem);if(!auto)toast('Already up to date');return}
+      if(remoteChanged&&!localChanged){applyRemote(rem);return}
+      if(remoteChanged&&localChanged){conflictSheet(rem,'Both this device and the cloud changed since the last sync.');return}
+      // local only
+      if(!hasData(S)&&hasData(rem.S)){conflictSheet(rem,'This device is empty but the cloud has data.');return}
+      try{await pushRemote(SY.lastSha);toast('Uploaded to cloud');return}
+      catch(e){if(e.code==='stale'&&tries===0)continue;throw e}
+    }
+  },auto);
+}
+function syncAuto(boot){
+  if(!SY||!SY.lastSha)return;
+  const go=()=>{
+    if(syncBusy||overlay.classList.contains('show')||!navigator.onLine)return;
+    if(Date.now()-syncLast<30000&&!boot)return;
+    syncNow({auto:true});
+  };
+  if(boot){go();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()})}
+}
+function syncSheet(){
+  const st=SY?`<div class="hint" style="margin:-4px 0 10px">Connected to <b>${esc(SY.repo)}</b>.<br>Last synced: ${SY.lastAt?esc(fmtWhen(SY.lastAt)):'never'}${syncDirty()?'<br><b>This device has changes not yet uploaded.</b>':''}</div>`
+    :`<div class="hint" style="margin:-4px 0 10px">Syncs your data through a private GitHub repo. Enter the repo and token once on each device.</div>`;
+  sheet(`<h3>Sync</h3>${st}
+    <label class="hint">Repo (owner/name)</label><input id="sr" class="fld" value="${esc(SY?SY.repo:'')}" placeholder="yourname/b-packlist-data" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <label class="hint" style="display:block;margin-top:8px">Access token</label><input id="st" class="fld" type="password" placeholder="${SY?'Saved — leave blank to keep':'github_pat_…'}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <div class="sbtns" style="flex-wrap:wrap;margin-top:12px"><button class="btn" id="c">Cancel</button>${SY?'<button class="btn" id="dc" style="color:var(--dg)">Disconnect</button>':''}<button class="btn" id="ok" style="background:var(--acc);border-color:var(--acc);color:#fff">${SY?'Save & sync':'Connect & sync'}</button></div>`,s=>{
+    s.querySelector('#c').onclick=closeSheet;
+    const dc=s.querySelector('#dc');
+    if(dc)dc.onclick=()=>{closeSheet();confirmSheet('Disconnect sync on this device? Your data here and in the cloud stays as it is.','Disconnect',()=>{SY=null;saveSync();render();toast('Sync disconnected')})};
+    s.querySelector('#ok').onclick=()=>{
+      let repo=s.querySelector('#sr').value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\.git$/i,'').replace(/\/+$/,'');
+      const tok=s.querySelector('#st').value.trim()||(SY?SY.token:'');
+      if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast('Repo must look like owner/name');return}
+      if(!tok){toast('Paste your access token');return}
+      const same=SY&&SY.repo.toLowerCase()===repo.toLowerCase();
+      SY=Object.assign({path:'data.json',device:deviceName()},same?SY:{},{repo,token:tok});
+      if(!same){SY.lastSha='';SY.lastHash='';SY.lastAt=0}
+      saveSync();closeSheet();syncNow();
+    };
+  });
+}
+
 /* =====================  BOOT  ===================== */
 migrate();save();
 render();
@@ -1438,7 +1604,8 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
-window.__pack={get S(){return S},get ui(){return ui}};
+syncAuto(true);
+window.__pack={get S(){return S},get ui(){return ui},get SY(){return SY},sync:syncNow,hash:()=>hashS(S)};
 })();
 </script>
 </body>
