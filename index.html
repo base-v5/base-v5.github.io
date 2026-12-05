@@ -195,6 +195,15 @@ body.nolists .fab{bottom:calc(20px + env(safe-area-inset-bottom))}
 .sec.sbar .cnt{color:rgba(255,255,255,.85)}
 .tbar{display:flex;gap:8px;padding:2px 0 0}
 .sy{position:relative}.sy.spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}.sy .dot{position:absolute;top:7px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--ac,#e67e22);border:2px solid var(--bg)}.sy.off{opacity:.45}
+.grip{background:none;border:0;width:34px;height:38px;color:var(--mut);font-size:21px;line-height:1;flex:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.grip:active{color:var(--fg)}
+.lift{position:relative;z-index:30;background:var(--bg);box-shadow:0 8px 24px var(--halo);border-radius:12px;opacity:.97}
+.dcol>.kids{display:none}
+.fgrp.dcol>:not(.fh){display:none}
+body.dragging{-webkit-user-select:none;user-select:none}
+.dline{position:fixed;height:3px;border-radius:2px;background:var(--acc);z-index:40;pointer-events:none}
+.dline::before{content:"";position:absolute;left:-4px;top:-3px;width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.fgrp{display:block}
 </style>
 </head>
 <body>
@@ -392,6 +401,7 @@ function groupsFor(list){
   };
   const gs=rec(S.cats,true);
   if(by['']||sec.has(UNC))gs.push({id:UNC,name:'Uncategorized',color:'',subs:[],items:by['']||[]});
+  if(list.order&&list.order.length){const pos=id=>{const i=list.order.indexOf(id);return i<0?1e9:i},ix=new Map(gs.map((g,i)=>[g,i]));gs.sort((a,b)=>pos(a.id)-pos(b.id)||ix.get(a)-ix.get(b))}
   return gs;
 }
 function gItems(g){let o=g.items.slice();g.subs.forEach(s=>{o=o.concat(gItems(s))});return o}
@@ -478,20 +488,20 @@ function render(){
 function listCard(l){
   const p=prog(l),pct=p.t?Math.round(p.d/p.t*100):0,td=tdProg(l);
   const sub=(p.t?`${p.d} of ${p.t} packed`:'Empty')+(l.todo&&td.t?` · ToDo ${td.d}/${td.t}`:'');
-  return`<div class="card" data-act="open" data-id="${l.id}"><div class="ct"><div class="cn">${esc(l.name)}</div><div class="cs">${esc(sub)}</div><div class="bar"><i style="width:${pct}%"></i></div></div><button class="more" data-act="lmenu" data-id="${l.id}" aria-label="List options">⋯</button></div>`;
+  return`<div class="card" data-drag="list" data-act="open" data-id="${l.id}"><div class="ct"><div class="cn">${esc(l.name)}</div><div class="cs">${esc(sub)}</div><div class="bar"><i style="width:${pct}%"></i></div></div><button class="grip" data-act="grip" aria-label="Drag to reorder" title="Drag to reorder">≡</button><button class="more" data-act="lmenu" data-id="${l.id}" aria-label="List options">⋯</button></div>`;
 }
 function listsView(){
   let body='';
-  if(!S.folders.length)body=S.lists.map(listCard).join('');
+  if(!S.folders.length)body=S.lists.length?`<div data-gid="">${S.lists.map(listCard).join('')}</div>`:'';
   else{
     body=S.folders.map(f=>{
       const ls=S.lists.filter(l=>l.folder===f.id),open=f.open!==false;
-      return`<div class="fh" data-act="fold" data-id="${f.id}"><span class="chev ${open?'o':''}"></span><span class="nm">${esc(f.name)}</span><span class="cnt">${ls.length}</span><span class="spc"></span><button class="more" data-act="fmenu" data-id="${f.id}" aria-label="Folder options">⋯</button></div>${open?(ls.map(listCard).join('')||'<div class="hint" style="margin:6px 4px">No lists in this folder.</div>'):''}`;
+      return`<div class="fgrp" data-drag="folder" data-id="${f.id}" data-gid="${f.id}"><div class="fh" data-act="fold" data-id="${f.id}"><span class="chev ${open?'o':''}"></span><span class="nm">${esc(f.name)}</span><span class="cnt">${ls.length}</span><span class="spc"></span><button class="grip" data-act="grip" aria-label="Drag to reorder" title="Drag to reorder">≡</button><button class="more" data-act="fmenu" data-id="${f.id}" aria-label="Folder options">⋯</button></div>${open?(ls.map(listCard).join('')||'<div class="hint" style="margin:6px 4px">No lists in this folder.</div>'):''}</div>`;
     }).join('');
     const un=S.lists.filter(l=>!F(l.folder));
     if(un.length){
       const open=ui.fUnc!==false;
-      body+=`<div class="fh" data-act="fold" data-id="_u"><span class="chev ${open?'o':''}"></span><span class="nm">Uncategorized</span><span class="cnt">${un.length}</span></div>${open?un.map(listCard).join(''):''}`;
+      body+=`<div class="fgrp" data-gid="_u"><div class="fh" data-act="fold" data-id="_u"><span class="chev ${open?'o':''}"></span><span class="nm">Uncategorized</span><span class="cnt">${un.length}</span></div>${open?un.map(listCard).join(''):''}</div>`;
     }
   }
   const empty=`<div class="empty">No packing lists yet.<div class="sbtns"><button class="btn pri" data-act="newlist" style="flex:none">New list</button><button class="btn" data-act="importtxt" style="flex:none">Import from Dynalist</button></div><div class="sbtns"><button class="btn" data-act="example" style="flex:none">Load example list</button></div></div>`;
@@ -549,12 +559,13 @@ function renderGroup(g,ctx,force,depth){
   const m=metaOf(ctx.list,g.id),open=m.open!==false||!!q,has=g.subs.length+g.items.length>0;
   const hex=depth===0&&ctx.top&&g.color&&PAL[g.color]?PAL[g.color]:'';
   const st=p.t&&p.d===p.t?'all':p.d?'some':'';
-  return`<div class="node"><div class="row g${hex?' colored':''}" ${hex?`style="--c:${hex}"`:''} data-id="${g.id}" data-act="gtap">
+  const drg=depth===0&&ctx.top&&!q&&!ctx.tag;
+  return`<div class="node"${drg?` data-drag="sec" data-id="${g.id}"`:''}><div class="row g${hex?' colored':''}" ${hex?`style="--c:${hex}"`:''} data-id="${g.id}" data-act="gtap">
     <span class="chev ${open?'o':''} ${has?'':'x'}"></span>
     <button class="bul ${!open&&has?'ring':''}" data-act="zoom" aria-label="Zoom into ${esc(g.name)}"><i></i></button>
     <span class="nm">${esc(g.name)}</span>${p.t?`<span class="cnt">${p.d}/${p.t}</span>`:''}${m.label?`<span class="lbl">${esc(m.label)}</span>`:''}<span class="spc"></span>
     ${p.t?`<button class="tri ${st}" data-act="gcheck" aria-label="Check or uncheck all in ${esc(g.name)}"></button>`:''}
-    <button class="more" data-act="menu" aria-label="Options">⋯</button>
+    ${drg?'<button class="grip" data-act="grip" aria-label="Drag to reorder" title="Drag to reorder">≡</button>':''}<button class="more" data-act="menu" aria-label="Options">⋯</button>
   </div>${open&&has&&kids?`<div class="kids">${kids}</div>`:''}</div>`;
 }
 function itemRow(n,it){
@@ -634,10 +645,10 @@ function catsView(){
   const rec=(arr,depth)=>arr.map(c=>{
     const hex=depth===0&&c.color&&PAL[c.color]?PAL[c.color]:'';
     const open=c.open!==false,has=c.kids.length>0;
-    return`<div class="node"><div class="row g${hex?' colored':''}" ${hex?`style="--c:${hex}"`:''} data-id="${c.id}" data-act="catmenu">
+    return`<div class="node" data-drag="cat" data-id="${c.id}"><div class="row g${hex?' colored':''}" ${hex?`style="--c:${hex}"`:''} data-id="${c.id}" data-act="catmenu">
       <button class="chevb" data-act="catcollapse" aria-label="Collapse"><span class="chev ${open?'o':''} ${has?'':'x'}"></span></button>
       <span class="nm">${esc(c.name)}</span><span class="cnt">${sub(c)}</span><span class="spc"></span>
-      <button class="more" data-act="catmenu" aria-label="Options">⋯</button></div>${open&&has?`<div class="kids">${rec(c.kids,depth+1)}</div>`:''}</div>`;
+      <button class="grip" data-act="grip" aria-label="Drag to reorder" title="Drag to reorder">≡</button><button class="more" data-act="catmenu" aria-label="Options">⋯</button></div>${open&&has?`<div class="kids">${rec(c.kids,depth+1)}</div>`:''}</div>`;
   }).join('');
   const body=S.cats.length?`<div class="outline">${rec(S.cats,0)}</div>`:`<div class="empty">No categories yet.<br>Tap ＋ to add one (for example Clothing or Food), or import a Dynalist list from Settings.</div>`;
   return`<header class="top"><button class="ib back" data-act="tab" data-v="items" aria-label="Back">‹</button><h1>Categories</h1><button class="ib" data-act="settings" aria-label="Settings">⚙︎</button></header>
@@ -1062,6 +1073,7 @@ function listMenu(id){
           :{label:'Add ToDo checklist',fn:()=>{l.todo={nodes:[]};ui.tab='todo';save();render();toast('ToDo checklist added')}},
     {label:'Duplicate (all unchecked)',fn:()=>{
       const c={id:uid(),name:l.name+' copy',folder:l.folder||'',items:l.items.map(n=>Object.assign({id:uid(),item:n.item,qty:n.qty||1,done:false},tagsOf(n).length?{tags:tagsOf(n).slice()}:{})),meta:JSON.parse(JSON.stringify(l.meta||{})),sections:(l.sections||[]).slice(),todo:l.todo?{nodes:cloneTodo(l.todo.nodes)}:null};
+      if(l.order&&l.order.length)c.order=l.order.slice();
       S.lists.splice(S.lists.indexOf(l)+1,0,c);save();render();toast('List duplicated');
     }},
     {label:'Delete list',danger:true,fn:()=>confirmSheet(`Delete “${l.name}”? Master items and categories are kept.`,'Delete',()=>{
@@ -1313,12 +1325,15 @@ function sanitize(d){
       const iids=new Set(items.map(i=>i.id));
       const lists=d.lists.filter(l=>l&&l.id&&l.name).map(l=>{
         const seen=new Set();
-        return{id:String(l.id),name:String(l.name),
+        const o={id:String(l.id),name:String(l.name),
           items:(Array.isArray(l.items)?l.items:[]).filter(n=>n&&iids.has(n.item)&&!seen.has(n.item)&&seen.add(n.item)).map(n=>Object.assign({id:String(n.id||uid()),item:n.item,qty:Math.max(1,Math.min(999,parseInt(n.qty,10)||1)),done:!!n.done},cleanTags(n.tags).length?{tags:cleanTags(n.tags)}:{})),
           meta:(l.meta&&typeof l.meta==='object')?l.meta:{},
           sections:Array.isArray(l.sections)?l.sections.map(String).filter(id=>id===UNC||cids.has(id)):undefined,
           folder:String(l.folder||''),
           todo:l.todo&&Array.isArray(l.todo.nodes)?{nodes:cleanTodo(l.todo.nodes)}:null};
+        const od=Array.isArray(l.order)?l.order.map(String).filter(id=>id===UNC||cids.has(id)):[];
+        if(od.length)o.order=od;
+        return o;
       });
   const folders=(Array.isArray(d.folders)?d.folders:[]).filter(f=>f&&f.id&&f.name).map(f=>({id:String(f.id),name:String(f.name),open:f.open!==false,sections:(Array.isArray(f.sections)?f.sections:[]).map(String).filter(id=>id===UNC||cids.has(id))}));
   return Object.assign({v:2,cats,items,lists,folders},d.uncClosed?{uncClosed:true}:{});
@@ -1413,6 +1428,7 @@ document.addEventListener('click',e=>{
     case'add':if(l)addMenu(l);break;
     case'zoomto':{const i=+t.dataset.i;ui.zoom=ui.zoom.slice(0,i+1);render();window.scrollTo(0,0);break}
     case'zoom':if(l){ui.zoom=groupPath(groupsFor(l),id);ui.q='';render();window.scrollTo(0,0)}break;
+    case'grip':break;
     case'gtap':if(l){const m=meta(l,id);m.open=m.open===false;save();render()}break;
     case'gcheck':if(l){const g=findGroup(groupsFor(l),id);if(!g)break;const a=gItems(g),p=progOf(a);a.forEach(n=>{n.done=p.d!==p.t});save();render()}break;
     case'toggle':if(l){const n=l.items.find(x=>x.id===id);if(n){n.done=!n.done;save();render()}}break;
@@ -1438,6 +1454,107 @@ document.addEventListener('input',e=>{
   else if(e.target.id==='iq'){ui.iq=e.target.value;$('#itemsBody').innerHTML=itemsBody()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='tq'){e.preventDefault();tdQuick()}});
+
+/* =====================  DRAG TO REORDER  ===================== */
+function reorderIds(full,id,domOthers,idx){
+  const a=full.filter(x=>x!==id);let pos;
+  if(!domOthers.length)pos=a.length;
+  else if(idx<domOthers.length)pos=a.indexOf(domOthers[idx]);
+  else pos=a.indexOf(domOthers[domOthers.length-1])+1;
+  if(pos<0)pos=a.length;
+  a.splice(pos,0,id);return a;
+}
+function applyDrop(s,idx){
+  const others=s.others.map(o=>o.dataset.id);
+  if(s.kind==='cat'||s.kind==='folder'){
+    const arr=s.kind==='cat'?(catFind(s.id)||{}).arr:S.folders;
+    if(!arr)return;
+    const by={};arr.forEach(x=>by[x.id]=x);
+    const nu=reorderIds(arr.map(x=>x.id),s.id,others,idx).map(i=>by[i]).filter(Boolean);
+    arr.splice(0,arr.length,...nu);
+  }else if(s.kind==='list'){
+    const gid=s.par.dataset.gid||'';
+    const inG=l=>gid===''?true:gid==='_u'?!F(l.folder):l.folder===gid;
+    const grp=S.lists.filter(inG),by={};grp.forEach(l=>by[l.id]=l);
+    const nu=reorderIds(grp.map(l=>l.id),s.id,others,idx).map(i=>by[i]);
+    const slots=[];S.lists.forEach((l,i)=>{if(inG(l))slots.push(i)});
+    slots.forEach((pos,k)=>{S.lists[pos]=nu[k]});
+  }else if(s.kind==='sec'){
+    const l=L(ui.listId);if(!l)return;
+    l.order=reorderIds(groupsFor(l).map(g=>g.id),s.id,others,idx);
+  }
+  save();render();
+}
+let DR=null,drLine=null;
+function drUpdate(){
+  const s=DR;if(!s||!s.on)return;
+  const py=s.cy+scrollY;
+  s.el.style.transform=`translateY(${py-s.grab-s.top}px)`;
+  const center=py-s.grab+s.h/2;
+  let idx=0;s.r.forEach(r=>{if(r.mid<center)idx++});
+  s.idx=idx;
+  const y=s.r.length?(idx<s.r.length?s.r[idx].top:s.r[s.r.length-1].bot):s.top;
+  drLine.style.top=(y-scrollY-1.5)+'px';
+}
+function drLoop(){
+  const s=DR;if(!s||!s.on)return;
+  const h=innerHeight;
+  if(s.cy<90)scrollBy(0,-Math.ceil((90-s.cy)/6));
+  else if(s.cy>h-110)scrollBy(0,Math.ceil((s.cy-(h-110))/6));
+  drUpdate();
+  s.raf=requestAnimationFrame(drLoop);
+}
+function drEnd(apply){
+  const s=DR;if(!s)return;DR=null;
+  if(s.raf)cancelAnimationFrame(s.raf);
+  try{s.grip.releasePointerCapture(s.pid)}catch(e){}
+  if(drLine){drLine.remove();drLine=null}
+  document.body.classList.remove('dragging');
+  s.el.classList.remove('lift','dcol');s.el.style.transform='';
+  if(s.on){
+    if(apply&&document.contains(s.el)&&s.idx!==s.orig){applyDrop(s,s.idx)}
+    s.moved=true;
+    window.__dragEnded=Date.now();
+  }
+}
+document.addEventListener('pointerdown',e=>{
+  const g=e.target.closest&&e.target.closest('.grip');
+  if(!g||DR)return;
+  const el=g.closest('[data-drag]');if(!el)return;
+  e.preventDefault();
+  DR={el,grip:g,kind:el.dataset.drag,id:el.dataset.id,par:el.parentElement,y0:e.clientY,cy:e.clientY,pid:e.pointerId,on:false};
+  try{g.setPointerCapture(e.pointerId)}catch(_){}
+});
+document.addEventListener('pointermove',e=>{
+  const s=DR;if(!s||e.pointerId!==s.pid)return;
+  s.cy=e.clientY;
+  if(!s.on){
+    if(Math.abs(e.clientY-s.y0)<5)return;
+    const b0=s.el.getBoundingClientRect();
+    s.grab=Math.max(0,Math.min(s.y0+scrollY-(b0.top+scrollY),b0.height-4));
+    closePop();
+    s.el.classList.add('dcol');
+    const sibs=[...s.par.children].filter(x=>x.dataset&&x.dataset.drag===s.kind);
+    s.orig=sibs.indexOf(s.el);
+    s.others=sibs.filter(x=>x!==s.el);
+    const b=s.el.getBoundingClientRect();
+    s.top=b.top+scrollY;s.h=b.height;
+    s.r=s.others.map(o=>{const q=o.getBoundingClientRect();return{mid:q.top+scrollY+q.height/2,top:q.top+scrollY,bot:q.bottom+scrollY}});
+    drLine=document.createElement('div');drLine.className='dline';
+    drLine.style.left=b.left+'px';drLine.style.width=b.width+'px';
+    document.body.appendChild(drLine);
+    s.el.classList.add('lift');
+    document.body.classList.add('dragging');
+    s.on=true;s.idx=s.orig;
+    try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}
+    s.raf=requestAnimationFrame(drLoop);
+  }
+  drUpdate();
+  e.preventDefault();
+});
+document.addEventListener('pointerup',e=>{if(DR&&e.pointerId===DR.pid)drEnd(true)});
+document.addEventListener('pointercancel',e=>{if(DR&&e.pointerId===DR.pid)drEnd(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&DR)drEnd(false)});
 
 /* =====================  SYNC (private GitHub repo)  ===================== */
 const SKEY='packoutline.sync';
@@ -1605,7 +1722,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 syncAuto(true);
-window.__pack={get S(){return S},get ui(){return ui},get SY(){return SY},sync:syncNow,hash:()=>hashS(S)};
+window.__pack={get S(){return S},get ui(){return ui},get SY(){return SY},sync:syncNow,hash:()=>hashS(S),render:()=>render(),save:()=>save()};
 })();
 </script>
 </body>

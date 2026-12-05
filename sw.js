@@ -1,5 +1,5 @@
 // Network-first so updates arrive quickly; falls back to cache when offline.
-const CACHE = 'b-packlist-v4';
+const CACHE = 'b-packlist-v5';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
