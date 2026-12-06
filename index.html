@@ -55,49 +55,49 @@ textarea.fld{resize:vertical;min-height:64px}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
 /* outline */
 .outline{padding:4px 0 8px}
-.row{display:flex;align-items:center;min-height:40px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.row{display:flex;align-items:center;min-height:32px;font-size:15px;cursor:pointer;-webkit-user-select:none;user-select:none}
 .row.g .nm{font-weight:600;margin-left:4px}
-.chev{width:14px;height:36px;display:grid;place-items:center;flex:none}
+.chev{width:14px;height:28px;display:grid;place-items:center;flex:none}
 .chev::before{content:'';width:6px;height:6px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
 .chev.o::before{transform:rotate(45deg)}
 .chev.x{visibility:hidden}
-.chevb{background:none;border:0;padding:0;width:26px;height:36px;display:grid;place-items:center;flex:none}
+.chevb{background:none;border:0;padding:0;width:24px;height:28px;display:grid;place-items:center;flex:none}
 .chevb .chev{height:auto}
-.bul{width:22px;height:36px;display:grid;place-items:center;background:none;border:0;padding:0;flex:none}
+.bul{width:20px;height:28px;display:grid;place-items:center;background:none;border:0;padding:0;flex:none}
 .bul i{display:block;width:6px;height:6px;border-radius:50%;background:var(--fg);opacity:.8}
 .bul.ring i{box-shadow:0 0 0 4px var(--halo)}
 .row .nm{overflow-wrap:anywhere}
 .cnt{color:var(--mut);font-size:13px;margin-left:8px;white-space:nowrap}
 .lbl{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-left:8px;line-height:18px;white-space:nowrap}
 .spc{flex:1}
-.kids{margin-left:24px;border-left:1px solid var(--line)}
-.row.i{padding-left:14px;padding-top:4px;padding-bottom:4px}
-.row.g.colored{background:var(--c);color:#fff;border-radius:8px;margin:8px 0 2px;padding-left:6px;--mut:rgba(255,255,255,.82);--fg:#fff;--halo:rgba(255,255,255,.38)}
+.kids{margin-left:12px;border-left:1px solid var(--border-g,rgba(128,128,128,.4))}
+.row.i{padding-left:8px;padding-top:2px;padding-bottom:2px}
+.row.g.colored{background:var(--c);color:#fff;border-radius:3px;margin:6px 0 2px;padding-left:6px;min-height:32px;--mut:rgba(255,255,255,.82);--fg:#fff;--halo:rgba(255,255,255,.38)}
 .colored .lbl{border-color:rgba(255,255,255,.55);color:#fff}
 .colored .more:active{background:rgba(255,255,255,.18)}
 .colored .tri.all::before{background:#fff;border-color:#fff}
 .colored .tri.all::after{border-color:var(--c)}
 .colored .tri.some::before{border-color:#fff}
 .colored .tri.some::after{background:#fff}
-.cb{position:relative;width:22px;height:22px;border:2px solid var(--mut);border-radius:6px;margin:0 10px 0 0;flex:none;align-self:flex-start;margin-top:5px}
+.cb{position:relative;width:17px;height:17px;border:1.5px solid var(--mut);border-radius:3px;margin:0 8px 0 0;flex:none;align-self:flex-start;margin-top:5px}
 .cb.on{background:var(--acc);border-color:var(--acc)}
-.cb.on::after{content:'';position:absolute;left:5px;top:1px;width:5px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.cb.on::after{content:'';position:absolute;left:4px;top:0;width:4px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .txt{flex:1;min-width:0}
-.line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;min-height:30px;padding-top:3px}
+.line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-height:24px;padding-top:2px}
 .row.i .nm{overflow-wrap:anywhere}
 .row.i.done .nm{color:var(--mut);text-decoration:line-through}
 .qty{font-weight:700;font-size:14px;color:var(--acc)}
 .note{font-size:14px;color:var(--mut);margin-top:-2px;padding-bottom:2px;white-space:pre-wrap;overflow-wrap:anywhere}
 .row.i.done .note{opacity:.7}
-.more{background:none;border:0;width:40px;height:36px;font-size:20px;color:var(--mut);flex:none;align-self:flex-start;border-radius:8px}
+.more{background:none;border:0;width:40px;height:30px;font-size:20px;color:var(--mut);flex:none;align-self:flex-start;border-radius:8px}
 .row.g .more{align-self:center}
 .more:active{background:var(--card)}
-.tri{position:relative;width:40px;height:36px;background:none;border:0;padding:0;flex:none}
-.tri::before{content:'';position:absolute;left:9px;top:8px;width:22px;height:22px;border:2px solid var(--mut);border-radius:6px}
+.tri{position:relative;width:40px;height:30px;background:none;border:0;padding:0;flex:none}
+.tri::before{box-sizing:border-box;content:'';position:absolute;left:11px;top:6px;width:17px;height:17px;border:1.5px solid var(--mut);border-radius:3px}
 .tri.all::before{background:var(--acc);border-color:var(--acc)}
-.tri.all::after{content:'';position:absolute;left:17px;top:11px;width:5px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.tri.all::after{content:'';position:absolute;left:17px;top:7px;width:4px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .tri.some::before{border-color:var(--acc)}
-.tri.some::after{content:'';position:absolute;left:14px;top:18px;width:12px;height:2px;background:var(--acc)}
+.tri.some::after{content:'';position:absolute;left:14px;top:14px;width:11px;height:2px;background:var(--acc)}
 .empty{text-align:center;color:var(--mut);padding:56px 24px;line-height:1.6}
 .empty .sbtns{justify-content:center;margin-top:16px}
 /* lists */
@@ -109,7 +109,7 @@ textarea.fld{resize:vertical;min-height:64px}
 /* master items */
 .sec{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:16px 4px 4px;display:flex;align-items:center}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;flex:none}
-.irow{padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.irow{padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .irow .nm{font-weight:550}
 .irow .in{font-size:12px;color:var(--acc);margin-top:2px}
 /* chrome */
@@ -190,12 +190,12 @@ body.nolists .fab{bottom:calc(20px + env(safe-area-inset-bottom))}
 .sec{cursor:pointer;-webkit-user-select:none;user-select:none}
 .sec .chev{width:16px;height:20px;margin-right:2px;flex:none}
 .sec .cnt{margin-left:auto;font-weight:500;letter-spacing:0;text-transform:none}
-.sec.sbar{background:var(--c);color:#fff;border-radius:8px;padding:11px 10px 11px 8px;margin:12px 0 4px;font-size:14px}
+.sec.sbar{background:var(--c);color:#fff;border-radius:3px;padding:8px 10px 8px 8px;margin:10px 0 3px;font-size:14px}
 .sec.sbar .chev::before{border-color:#fff}
 .sec.sbar .cnt{color:rgba(255,255,255,.85)}
 .tbar{display:flex;gap:8px;padding:2px 0 0}
 .sy{position:relative}.sy.spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}.sy .dot{position:absolute;top:7px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--ac,#e67e22);border:2px solid var(--bg)}.sy.off{opacity:.45}
-.grip{background:none;border:0;width:34px;height:38px;color:var(--mut);font-size:21px;line-height:1;flex:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.grip{background:none;border:0;width:34px;height:30px;color:var(--mut);font-size:21px;line-height:1;flex:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .grip:active{color:var(--fg)}
 .lift{position:relative;z-index:30;background:var(--bg);box-shadow:0 8px 24px var(--halo);border-radius:12px;opacity:.97}
 .dcol>.kids{display:none}
@@ -722,14 +722,21 @@ function confirmSheet(msg,okLabel,cb){
 function treePicker(o){
   const rows=[];
   (function rec(arr,depth){arr.forEach(c=>{if(c.id===o.exclude)return;rows.push({c,depth});rec(c.kids,depth+1)})})(S.cats,0);
-  sheet(`<h3>${esc(o.title)}</h3><div>
-    <div class="gopt ${o.selected===''?'sel':''}" data-id=""><span>${esc(o.noneLabel)}</span></div>
-    ${rows.map(r=>`<div class="gopt ${r.c.id===o.selected?'sel':''}" data-id="${r.c.id}" style="padding-left:${4+r.depth*16}px"><span>${esc(r.c.name)}</span>${o.allowNew?`<button class="tpn" data-new="${r.c.id}" aria-label="New subcategory under ${esc(r.c.name)}">＋</button>`:''}</div>`).join('')}
-    </div>${o.allowNew?'<button class="btn" id="tpt" style="margin-top:12px;width:100%">＋ New top-level category</button>':''}
+  sheet(`<h3>${esc(o.title)}</h3><input id="tps" class="fld" type="search" placeholder="Search categories" autocomplete="off" style="margin-bottom:8px"><div id="tpl"></div>${o.allowNew?'<button class="btn" id="tpt" style="margin-top:12px;width:100%">＋ New top-level category</button>':''}
     <div class="sbtns"><button class="btn" id="tpc">Cancel</button></div>`,s=>{
     const cancel=()=>o.cancel?o.cancel():closeSheet();
     const create=(parentId,label)=>askText(label,'','Create',v=>{const c=ensureCat(parentId,v);save();o.pick(c.id)},{cancel:()=>treePicker(o)});
-    s.querySelectorAll('.gopt').forEach(d=>d.onclick=e=>{
+    const box=s.querySelector('#tpl'),qi=s.querySelector('#tps');
+    const row=(r,q)=>`<div class="gopt ${r.c.id===o.selected?'sel':''}" data-id="${r.c.id}" style="padding-left:${q?4:4+r.depth*16}px"><span>${q?esc(catPath(r.c.id).join(' › ')):esc(r.c.name)}</span>${o.allowNew?`<button class="tpn" data-new="${r.c.id}" aria-label="New subcategory under ${esc(r.c.name)}">＋</button>`:''}</div>`;
+    const draw=()=>{
+      const q=qi.value.trim().toLowerCase();
+      const list=q?rows.filter(r=>r.c.name.toLowerCase().includes(q)||catPath(r.c.id).join(' › ').toLowerCase().includes(q)):rows;
+      box.innerHTML=(q?'':`<div class="gopt ${o.selected===''?'sel':''}" data-id=""><span>${esc(o.noneLabel)}</span></div>`)+list.map(r=>row(r,q)).join('')+(q&&!list.length?'<div class="hint" style="margin:8px 4px">No matching categories.</div>':'');
+    };
+    draw();
+    qi.addEventListener('input',draw);
+    box.addEventListener('click',e=>{
+      const d=e.target.closest('.gopt');if(!d)return;
       const nb=e.target.closest('.tpn');
       if(nb){const p=C(nb.dataset.new);create(nb.dataset.new,'New subcategory in “'+p.name+'”');return}
       o.pick(d.dataset.id);
@@ -751,6 +758,7 @@ function picker(list,scopeCat,opts){
   opts=opts||{};
   const sel=new Set(),openMap={};let q='',scope=scopeCat||null;
   const par={};catWalk(S.cats,(c,p)=>{par[c.id]=p?p.id:''});
+  if(opts.pre&&scope)opts.pre.forEach(id=>{const it=I(id);if(it&&topId(validCat(it.cat))===scope)sel.add(id)});
   const anc=new Set();
   if(scope&&par[scope]!==undefined){let x=scope;while(x){anc.add(x);x=par[x]}}
   sheet(`<h3>${esc(opts.title||'Add from master list')}</h3>${opts.sub?`<div class="hint" style="margin:-6px 0 8px">${esc(opts.sub)}</div>`:''}<input id="pq" class="fld" type="search" placeholder="Search items"><div id="pf" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"></div><div class="hint" style="margin:8px 0 0">Tick a group for everything in it, or tap its name to choose items.</div><div id="pl" class="plist"></div><div class="sbtns"><button class="btn" id="pc">${esc(opts.skipLabel||'Cancel')}</button><button class="btn" id="pn">New item…</button><button class="btn pri" id="po">Add</button></div>`,s=>{
@@ -844,13 +852,13 @@ function sectionsSheet(list,opts){
   },true);
 }
 /* walk through sections one at a time, choosing items for each */
-function sectionSteps(list,ids){
+function sectionSteps(list,ids,pre){
   let i=0;
   const step=()=>{
     while(i<ids.length&&!secName(ids[i]))i++;
     if(i>=ids.length){render();return}
     const id=ids[i],n=i+1,tot=ids.length;
-    picker(list,id,{title:secName(id),sub:`Section ${n} of ${tot}: choose what to pack`,lock:true,skipLabel:'Skip',nextLabel:n===tot?'Add & finish':'Add & next',next:()=>{i++;step()}});
+    picker(list,id,{pre,title:secName(id),sub:`Section ${n} of ${tot}: choose what to pack`,lock:true,skipLabel:'Skip',nextLabel:n===tot?'Add & finish':'Add & next',next:()=>{i++;step()}});
   };
   step();
 }
@@ -1021,7 +1029,13 @@ function newListSheet(){
       const nl={id:uid(),name:v,items:[],meta:{},sections:secs,folder,todo:todo?{nodes:[]}:null};
       S.lists.push(nl);save();closeSheet();
       ui.view='list';ui.listId=nl.id;ui.tab='pack';ui.zoom=[];ui.q='';render();window.scrollTo(0,0);
-      if(secs.length)sectionSteps(nl,secs);
+      let pre=null;
+      const fo=folder?F(folder):null;
+      if(fo&&fo.cats&&fo.cats.length){
+        pre=new Set();
+        fo.cats.forEach(cid=>{const c=C(cid);if(!c)return;const under=new Set(catIdsUnder(c));S.items.forEach(it=>{if(under.has(validCat(it.cat)))pre.add(it.id)})});
+      }
+      if(secs.length)sectionSteps(nl,secs,pre);
     };
     ok.onclick=go;
     s.querySelector('#c').onclick=closeSheet;
@@ -1033,23 +1047,47 @@ function folderMenu(id){
   const i=S.folders.indexOf(f),n=S.lists.filter(l=>l.folder===id).length;
   menu(f.name,[
     {label:'Rename',fn:()=>askText('Rename folder',f.name,'Save',v=>{f.name=v;save();render()})},
-    {label:'Default sections…',fn:()=>folderSectionsSheet(f)},
+    {label:'Defaults…',fn:()=>folderSectionsSheet(f)},
     {label:'Move up',fn:()=>{if(i>0){S.folders.splice(i,1);S.folders.splice(i-1,0,f);save();render()}}},
     {label:'Move down',fn:()=>{if(i<S.folders.length-1){S.folders.splice(i,1);S.folders.splice(i+1,0,f);save();render()}}},
     {label:'Delete folder',danger:true,fn:()=>confirmSheet(`Delete folder “${f.name}”?${n?` Its ${n} list${n===1?'':'s'} will move to Uncategorized.`:''}`,'Delete',()=>withUndo('Folder deleted',()=>{S.lists.forEach(l=>{if(l.folder===id)l.folder=''});S.folders=S.folders.filter(x=>x.id!==id)}))}
   ]);
 }
 function folderSectionsSheet(f){
-  const opt=S.cats.map(c=>({id:c.id,name:c.name,color:c.color}));
-  if(S.items.some(i=>!validCat(i.cat))||(f.sections||[]).includes(UNC))opt.push({id:UNC,name:'Uncategorized',color:''});
-  const want=new Set(topSections(f.sections));
-  sheet(`<h3>Default sections: ${esc(f.name)}</h3><div class="hint" style="margin:-6px 0 6px">Pre-ticked when you create a list in this folder. You can still change them for each list.</div><div class="slist" id="sl"></div><div class="sbtns"><button class="btn" id="c">Cancel</button><button class="btn pri" id="o">Save</button></div>`,sh=>{
+  const hasUnc=S.items.some(i=>!validCat(i.cat))||(f.sections||[]).includes(UNC);
+  const want=new Set(topSections(f.sections)),subs=new Set((f.cats||[]).filter(id=>catFind(id)&&catFind(id).parent));
+  const open=new Set();
+  const topOf=id=>topId(id);
+  sheet(`<h3>Defaults: ${esc(f.name)}</h3><div class="hint" style="margin:-6px 0 6px">Tick a category to include it as a section in new lists in this folder. Open it and tick a subcategory to also pre-tick all its items. You can still change everything for each list.</div><div class="slist" id="sl"></div><div class="sbtns"><button class="btn" id="c">Cancel</button><button class="btn pri" id="o">Save</button></div>`,sh=>{
     const box=sh.querySelector('#sl');
-    const draw=()=>{box.innerHTML=opt.length?opt.map(o=>`<div class="plc"><div class="hd" data-id="${o.id}"><span class="cb ${want.has(o.id)?'on':''}" style="margin-top:0"></span><span class="sdot" ${o.color&&PAL[o.color]?`style="background:${PAL[o.color]}"`:''}></span><span>${esc(o.name)}</span></div></div>`).join(''):'<div class="empty" style="padding:24px">No categories yet.</div>'};
+    const kidsHtml=(c,depth)=>c.kids.map(k=>`<div class="plc" style="padding:5px 0 5px ${depth*16}px"><div class="hd" data-sub="${k.id}"><span class="cb ${subs.has(k.id)?'on':''}" style="margin-top:0"></span><span>${esc(k.name)}</span>${k.kids.length?`<button class="tpn" data-open="${k.id}" style="width:28px;height:28px;font-size:13px">${open.has(k.id)?'▾':'▸'}</button>`:''}</div>${open.has(k.id)?kidsHtml(k,depth+1):''}</div>`).join('');
+    const draw=()=>{
+      const tops=S.cats.map(c=>`<div class="plc"><div class="hd" data-id="${c.id}"><span class="cb ${want.has(c.id)?'on':''}" style="margin-top:0"></span><span class="sdot" ${c.color&&PAL[c.color]?`style="background:${PAL[c.color]}"`:''}></span><span style="flex:1">${esc(c.name)}</span>${c.kids.length?`<button class="tpn" data-open="${c.id}" style="width:28px;height:28px;font-size:13px">${open.has(c.id)?'▾':'▸'}</button>`:''}</div>${open.has(c.id)?kidsHtml(c,1):''}</div>`).join('');
+      const unc=hasUnc?`<div class="plc"><div class="hd" data-id="${UNC}"><span class="cb ${want.has(UNC)?'on':''}" style="margin-top:0"></span><span class="sdot"></span><span>Uncategorized</span></div></div>`:'';
+      box.innerHTML=(tops+unc)||'<div class="hint">No categories yet.</div>';
+    };
     draw();
-    box.addEventListener('click',e=>{const h=e.target.closest('.hd');if(!h)return;const id=h.dataset.id;want.has(id)?want.delete(id):want.add(id);draw()});
+    box.addEventListener('click',e=>{
+      const ob=e.target.closest('[data-open]');
+      if(ob){const id=ob.dataset.open;open.has(id)?open.delete(id):open.add(id);draw();return}
+      const h=e.target.closest('.hd');if(!h)return;
+      if(h.dataset.sub){
+        const id=h.dataset.sub;
+        if(subs.has(id))subs.delete(id);else{subs.add(id);want.add(topOf(id))}
+      }else{
+        const id=h.dataset.id;
+        if(want.has(id)){want.delete(id);[...subs].forEach(x=>{if(topOf(x)===id)subs.delete(x)})}else want.add(id);
+      }
+      draw();
+    });
     sh.querySelector('#c').onclick=closeSheet;
-    sh.querySelector('#o').onclick=()=>{f.sections=opt.filter(o=>want.has(o.id)).map(o=>o.id);save();closeSheet();toast('Default sections saved')};
+    sh.querySelector('#o').onclick=()=>{
+      const ids=S.cats.map(c=>c.id).concat(hasUnc?[UNC]:[]);
+      f.sections=ids.filter(id=>want.has(id));
+      const sc=[...subs].filter(id=>want.has(topOf(id)));
+      if(sc.length)f.cats=sc;else delete f.cats;
+      save();closeSheet();toast('Folder defaults saved');
+    };
   },true);
 }
 function moveToFolder(l){
@@ -1336,6 +1374,7 @@ function sanitize(d){
         return o;
       });
   const folders=(Array.isArray(d.folders)?d.folders:[]).filter(f=>f&&f.id&&f.name).map(f=>({id:String(f.id),name:String(f.name),open:f.open!==false,sections:(Array.isArray(f.sections)?f.sections:[]).map(String).filter(id=>id===UNC||cids.has(id))}));
+  folders.forEach((fo,i)=>{const raw=d.folders.filter(x=>x&&x.id&&x.name)[i],cc=Array.isArray(raw.cats)?raw.cats.map(String).filter(id=>cids.has(id)):[];if(cc.length)fo.cats=cc});
   return Object.assign({v:2,cats,items,lists,folders},d.uncClosed?{uncClosed:true}:{});
 }
 $('#file').addEventListener('change',e=>{
